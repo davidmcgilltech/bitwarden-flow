@@ -134,3 +134,35 @@ If two secrets share the same key, `bwset` won't guess which one you meant — p
 - The `bws` access token is read from Keychain on every call and passed only as `BWS_ACCESS_TOKEN` to the `bws` subprocess — it never touches your shell's exported environment.
 - Secret *values* you request with `bwset` are exported into your current shell like any other environment variable: visible to child processes, and to anything else that can read your shell's process environment. Run `bwunset` (or `bwunset --all`) when you're done with them.
 - Whether `security find-generic-password` prompts you on every `bwset` call depends on how you stored the item — see the two options in Setup above. Granting `-T /usr/bin/security` trust means anything that can invoke that exact binary skips the prompt for this item; it does not grant access to other Keychain items, and it's narrower than `-A` (which would trust every application, no prompt, for anyone).
+
+## Scoped launcher: `bwrun.py`
+
+Use this instead of `bwset` when a single trusted command needs credentials.
+It is a standalone Python 3.9+ launcher on macOS; it does not source the legacy
+shell functions. It retrieves each configured secret by ID, not by listing
+everything the token can access. The Bitwarden token goes only to the `bws`
+process. The task receives a fresh environment containing a system PATH and
+only the configured secret values. Your interactive shell is unchanged.
+
+1. Use a separate read-only Bitwarden machine account for the client/environment.
+   Scope the underlying API credentials separately. Put its token in a Keychain
+   item and keep per-use approval enabled for production. Do not grant blanket
+   access to the item or put the token in a command, config file, or shell history.
+2. Copy [the placeholder example](tasks.example.json) to
+   `~/.config/bw-flow/tasks.json` and set permissions to `chmod 600`. Use a
+   location you control, not a config supplied by a checked-out project.
+   Configure the Keychain service/account, approved executable and fixed args,
+   and environment variable names mapped to secret UUIDs. Do **not** store
+   token or secret values there, and do not commit the real config.
+3. Run `python3 /absolute/path/to/bwrun.py dev-check` from a trusted working
+   directory. Install Bitwarden's `bws` at `/opt/homebrew/bin/bws` or
+   `/usr/local/bin/bws`. No task is launched on a failed or invalid lookup.
+
+This reduces accidental inheritance; it is not a sandbox. The task and its
+children still have access to the injected keys, and can log or persist them.
+Use only trusted binaries, fixed arguments and a trusted working directory.
+Avoid wrapping a shell, a general-purpose coding agent, or unreviewed project
+scripts with production credentials. The launcher does not pass through
+arbitrary arguments or the parent environment; use an absolute command path.
+
+Run the fake-credential tests with `python3 -m unittest discover -s tests -v`.

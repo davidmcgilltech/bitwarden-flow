@@ -1,0 +1,12 @@
+{
+  "tasks": {
+    "dev-check": {
+      "keychain_service": "bws-dev-example",
+      "keychain_account": "your-mac-user",
+      "argv": ["/absolute/path/to/trusted-dev-tool", "check"],
+      "secrets": {
+        "EXAMPLE_API_KEY": "00000000-0000-0000-0000-000000000001"
+      }
+    }
+  }
+}
